@@ -1,0 +1,69 @@
+# ============================================================
+# BLACKWOLF SECURITY - Enterprise Defense Platform
+# Dependencias del Sistema
+# ============================================================
+# Desarrollado por BlackWolf Security
+# Contacto: alejandro.cto@blackwolfsec.io
+# ============================================================
+
+# Backend API (FastAPI)
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic[email]>=2.5.0
+
+# Autenticación y Seguridad
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+python-multipart>=0.0.6
+
+# Frontend Dashboard (Flask)
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# HTTP Client (Sensores)
+aiohttp>=3.9.0
+httpx>=0.25.0
+
+# Base de datos (producción)
+# motor>=3.3.0          # MongoDB async
+# redis>=5.0.0          # Redis
+# asyncpg>=0.29.0       # PostgreSQL async
+
+# Monitoreo de sistema
+psutil>=5.9.0
+
+# Utilidades
+python-dateutil>=2.8.2
+requests>=2.31.0
+
+# Análisis de red (opcional)
+# scapy>=2.5.0          # Captura de paquetes
+# dpkt>=1.9.8           # Análisis de PCAP
+
+# Notificaciones (producción)
+# sendgrid>=6.11.0      # Email
+# twilio>=8.10.0        # SMS
+
+# Logging
+# loguru>=0.7.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+
+# ============================================================
+# Instalación:
+# 
+# 1. Crear entorno virtual:
+#    python -m venv venv
+#    
+# 2. Activar entorno:
+#    Windows: venv\Scripts\activate
+#    Linux/Mac: source venv/bin/activate
+#
+# 3. Instalar dependencias:
+#    pip install -r requirements.txt
+#
+# ============================================================
+

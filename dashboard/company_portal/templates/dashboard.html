@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - BlackWolf Security{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <h1 class="page-title">🐺 Dashboard de Seguridad</h1>
+    <div class="header-actions">
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            <span>Sistema Activo</span>
+        </div>
+        <span class="text-muted" id="current-time"></span>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card purple">
+            <div class="stat-icon"><i class="bi bi-shield-exclamation"></i></div>
+            <div class="stat-label">Amenazas Totales</div>
+            <div class="stat-value" id="total-threats">0</div>
+            <div class="stat-change up"><i class="bi bi-arrow-up"></i> Últimos 30 días</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card red">
+            <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="stat-label">Amenazas Hoy</div>
+            <div class="stat-value" id="threats-today">0</div>
+            <div class="stat-change" id="threats-change"></div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card green">
+            <div class="stat-icon"><i class="bi bi-cpu"></i></div>
+            <div class="stat-label">Sensores Activos</div>
+            <div class="stat-value" id="active-sensors">0</div>
+            <div class="stat-change up"><i class="bi bi-check-circle"></i> Online</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card cyan">
+            <div class="stat-icon"><i class="bi bi-slash-circle"></i></div>
+            <div class="stat-label">IPs Bloqueadas</div>
+            <div class="stat-value" id="blocked-ips">0</div>
+            <div class="stat-change up"><i class="bi bi-shield-check"></i> Protegido</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="chart-card">
+            <h3><i class="bi bi-graph-up"></i> Actividad de Amenazas (24h)</h3>
+            <div class="chart-container">
+                <canvas id="timeline-chart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h3><i class="bi bi-pie-chart"></i> Distribución de Ataques</h3>
+            <div class="chart-container">
+                <canvas id="attack-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Second Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h3><i class="bi bi-globe"></i> Origen Geográfico</h3>
+            <div class="chart-container">
+                <canvas id="geo-chart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="live-feed">
+            <h3>
+                <i class="bi bi-broadcast"></i> Actividad en Tiempo Real
+                <span class="badge bg-success ms-2">LIVE</span>
+            </h3>
+            <div class="live-feed-content" id="live-feed">
+                <!-- Eventos en tiempo real -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Threats Table -->
+<div class="chart-card">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0"><i class="bi bi-list-ul"></i> Últimas Amenazas Detectadas</h3>
+        <div>
+            <button class="btn btn-outline-blackwolf btn-sm me-2">
+                <i class="bi bi-download"></i> Exportar
+            </button>
+            <a href="/threats" class="btn btn-blackwolf btn-sm">
+                Ver Todas <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="threat-table" id="threats-table">
+            <thead>
+                <tr>
+                    <th>Hora</th>
+                    <th>Tipo</th>
+                    <th>Severidad</th>
+                    <th>IP Origen</th>
+                    <th>Destino</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="threats-tbody">
+                <!-- Amenazas dinámicas -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Chart.js defaults
+    Chart.defaults.color = '#707070';
+    Chart.defaults.borderColor = '#222222';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+
+    const COLORS = {
+        purple: '#ffffff',
+        cyan: '#e0e0e0',
+        green: '#c0c0c0',
+        red: '#d8d8d8',
+        yellow: '#b0b0b0',
+        orange: '#a0a0a0'
+    };
+
+    let timelineChart, attackChart, geoChart;
+
+    // Update time
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleString('es-ES');
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // Fetch dashboard data
+    async function fetchDashboardData() {
+        try {
+            const response = await fetch('/api/dashboard/data');
+            const data = await response.json();
+            updateDashboard(data);
+        } catch (error) {
+            console.error('Error fetching data:', error);
+        }
+    }
+
+    // Update dashboard
+    function updateDashboard(data) {
+        // Update stats
+        document.getElementById('total-threats').textContent = data.stats.total_threats.toLocaleString();
+        document.getElementById('threats-today').textContent = data.stats.threats_today;
+        document.getElementById('active-sensors').textContent = data.stats.active_sensors;
+        document.getElementById('blocked-ips').textContent = data.stats.blocked_ips;
+
+        // Update charts
+        updateCharts(data);
+
+        // Update threats table
+        updateThreatsTable(data.recent_threats);
+    }
+
+    // Initialize charts
+    function initCharts() {
+        // Timeline chart
+        const timelineCtx = document.getElementById('timeline-chart').getContext('2d');
+        timelineChart = new Chart(timelineCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                datasets: [{
+                    label: 'Amenazas',
+                    data: Array(24).fill(0),
+                    borderColor: COLORS.purple,
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3,
+                    pointBackgroundColor: COLORS.purple
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#1a1a1a' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Attack distribution chart
+        const attackCtx = document.getElementById('attack-chart').getContext('2d');
+        attackChart = new Chart(attackCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['DDoS', 'Port Scan', 'Brute Force', 'Malware', 'C&C'],
+                datasets: [{
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: [COLORS.red, COLORS.yellow, COLORS.orange, COLORS.purple, COLORS.cyan],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { padding: 15 } }
+                }
+            }
+        });
+
+        // Geographic chart
+        const geoCtx = document.getElementById('geo-chart').getContext('2d');
+        geoChart = new Chart(geoCtx, {
+            type: 'bar',
+            data: {
+                labels: ['China', 'Russia', 'USA', 'Brazil', 'India'],
+                datasets: [{
+                    label: 'Ataques',
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: COLORS.cyan,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: '#1a1a1a' } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // Update charts with data
+    function updateCharts(data) {
+        // Update attack distribution
+        if (attackChart && data.attack_distribution) {
+            attackChart.data.labels = Object.keys(data.attack_distribution);
+            attackChart.data.datasets[0].data = Object.values(data.attack_distribution);
+            attackChart.update('none');
+        }
+
+        // Update geographic
+        if (geoChart && data.geographic) {
+            geoChart.data.labels = Object.keys(data.geographic);
+            geoChart.data.datasets[0].data = Object.values(data.geographic);
+            geoChart.update('none');
+        }
+
+        // Update timeline
+        if (timelineChart && data.timeline) {
+            const counts = data.timeline.map(t => t.count);
+            timelineChart.data.datasets[0].data = counts;
+            timelineChart.update('none');
+        }
+    }
+
+    // Update threats table
+    function updateThreatsTable(threats) {
+        const tbody = document.getElementById('threats-tbody');
+        tbody.innerHTML = '';
+
+        threats.slice(0, 10).forEach(threat => {
+            const row = document.createElement('tr');
+            const time = new Date(threat.timestamp).toLocaleTimeString('es-ES');
+            const severityClass = `severity-${threat.severity}`;
+            
+            row.innerHTML = `
+                <td>${time}</td>
+                <td><span class="badge bg-dark">${threat.type}</span></td>
+                <td><span class="severity-badge ${severityClass}">Nivel ${threat.severity}</span></td>
+                <td><code class="ip-code">${threat.src_ip}</code></td>
+                <td>${threat.dst_ip}:${threat.dst_port}</td>
+                <td><span class="badge ${threat.status === 'blocked' ? 'bg-success' : 'bg-warning'}">${threat.status}</span></td>
+                <td><button class="btn-danger-blackwolf" onclick="blockIP('${threat.src_ip}')">Bloquear</button></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Block IP
+    async function blockIP(ip) {
+        if (!confirm(`¿Bloquear IP ${ip}?`)) return;
+
+        try {
+            const response = await fetch('/api/block_ip', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip: ip, reason: 'Manual block from dashboard' })
+            });
+            
+            if (response.ok) {
+                alert(`IP ${ip} bloqueada exitosamente`);
+                fetchDashboardData();
+            }
+        } catch (error) {
+            console.error('Error blocking IP:', error);
+        }
+    }
+
+    // Live activity stream
+    function setupLiveActivity() {
+        try {
+            const eventSource = new EventSource('/api/live_activity');
+            const feed = document.getElementById('live-feed');
+
+            eventSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                
+                const eventDiv = document.createElement('div');
+                eventDiv.className = `live-event ${data.type}`;
+                
+                const time = new Date(data.timestamp).toLocaleTimeString('es-ES');
+                
+                eventDiv.innerHTML = `
+                    <div class="live-event-header">
+                        <span class="live-event-type">${data.type.toUpperCase()}</span>
+                        <span class="live-event-time">${time}</span>
+                    </div>
+                    <div class="live-event-message">
+                        <code>${data.src_ip}</code> - ${data.message}
+                    </div>
+                `;
+
+                feed.prepend(eventDiv);
+
+                // Limit events
+                while (feed.children.length > 20) {
+                    feed.removeChild(feed.lastChild);
+                }
+            };
+
+            eventSource.onerror = function() {
+                console.log('SSE reconnecting...');
+            };
+        } catch (error) {
+            console.error('Error setting up SSE:', error);
+        }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        initCharts();
+        fetchDashboardData();
+        setupLiveActivity();
+
+        // Refresh every 30 seconds
+        setInterval(fetchDashboardData, 30000);
+    });
+</script>
+{% endblock %}
+

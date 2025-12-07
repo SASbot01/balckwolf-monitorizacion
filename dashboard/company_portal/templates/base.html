@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BlackWolf Security{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bw-bg-primary: #000000;
+            --bw-bg-secondary: #0a0a0a;
+            --bw-bg-card: #111111;
+            --bw-bg-hover: #1a1a1a;
+            --bw-accent-primary: #ffffff;
+            --bw-accent-secondary: #e5e5e5;
+            --bw-accent-cyan: #d4d4d4;
+            --bw-accent-green: #c8c8c8;
+            --bw-accent-red: #f0f0f0;
+            --bw-accent-yellow: #e8e8e8;
+            --bw-accent-orange: #dcdcdc;
+            --bw-text-primary: #ffffff;
+            --bw-text-secondary: #a0a0a0;
+            --bw-text-muted: #606060;
+            --bw-border: #222222;
+            --bw-glow-primary: 0 0 30px rgba(255, 255, 255, 0.15);
+            --bw-glow-secondary: 0 0 20px rgba(255, 255, 255, 0.1);
+            --bw-glow-intense: 0 0 25px rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bw-bg-primary);
+            color: var(--bw-text-primary);
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 260px;
+            height: 100vh;
+            background: var(--bw-bg-secondary);
+            border-right: 1px solid var(--bw-border);
+            padding: 20px 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 30px;
+            border-bottom: 1px solid var(--bw-border);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-logo h1 .wolf-icon {
+            font-size: 2rem;
+        }
+
+        .sidebar-logo h1 span {
+            background: linear-gradient(135deg, #ffffff, #a0a0a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+        }
+
+        .sidebar-logo small {
+            display: block;
+            color: var(--bw-text-muted);
+            font-size: 0.75rem;
+            margin-top: 5px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 0 12px;
+        }
+
+        .nav-item {
+            margin-bottom: 5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--bw-text-secondary);
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: var(--bw-bg-hover);
+            color: var(--bw-text-primary);
+        }
+
+        .nav-link.active {
+            background: linear-gradient(135deg, #ffffff, #d0d0d0);
+            color: #000000;
+            box-shadow: var(--bw-glow-primary);
+        }
+
+        .nav-link i {
+            font-size: 1.2rem;
+            width: 24px;
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid var(--bw-border);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #ffffff, #c0c0c0);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #000000;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .user-role {
+            font-size: 0.75rem;
+            color: var(--bw-text-muted);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bw-bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--bw-border);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Cards */
+        .stat-card {
+            background: var(--bw-bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--bw-border);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+        }
+
+        .stat-card.purple::before { background: #ffffff; }
+        .stat-card.cyan::before { background: #e0e0e0; }
+        .stat-card.green::before { background: #c8c8c8; }
+        .stat-card.red::before { background: #f0f0f0; }
+        .stat-card.yellow::before { background: #d8d8d8; }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--bw-glow-primary);
+        }
+
+        .stat-card .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+        }
+
+        .stat-card.purple .stat-icon { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+        .stat-card.cyan .stat-icon { background: rgba(255, 255, 255, 0.08); color: #e0e0e0; }
+        .stat-card.green .stat-icon { background: rgba(255, 255, 255, 0.08); color: #c8c8c8; }
+        .stat-card.red .stat-icon { background: rgba(255, 255, 255, 0.1); color: #f0f0f0; }
+        .stat-card.yellow .stat-icon { background: rgba(255, 255, 255, 0.08); color: #d8d8d8; }
+
+        .stat-card .stat-label {
+            font-size: 0.85rem;
+            color: var(--bw-text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-card.purple .stat-value { color: #ffffff; text-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
+        .stat-card.cyan .stat-value { color: #e0e0e0; }
+        .stat-card.green .stat-value { color: #c8c8c8; }
+        .stat-card.red .stat-value { color: #f0f0f0; text-shadow: 0 0 15px rgba(255, 255, 255, 0.2); }
+        .stat-card.yellow .stat-value { color: #d8d8d8; }
+
+        .stat-card .stat-change {
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        .stat-change.up { color: #b0b0b0; }
+        .stat-change.down { color: #909090; }
+
+        /* Chart Card */
+        .chart-card {
+            background: var(--bw-bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--bw-border);
+            height: 100%;
+        }
+
+        .chart-card h3 {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-container {
+            height: 280px;
+            position: relative;
+        }
+
+        /* Live Feed */
+        .live-feed {
+            background: var(--bw-bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--bw-border);
+            max-height: 400px;
+            overflow: hidden;
+        }
+
+        .live-feed h3 {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-feed-content {
+            height: 320px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--bw-border) transparent;
+        }
+
+        .live-feed-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .live-feed-content::-webkit-scrollbar-thumb {
+            background: var(--bw-border);
+            border-radius: 3px;
+        }
+
+        .live-event {
+            background: var(--bw-bg-secondary);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            border-left: 3px solid #808080;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        .live-event.threat { border-left-color: #ffffff; }
+        .live-event.alert { border-left-color: #c0c0c0; }
+        .live-event.blocked { border-left-color: #909090; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .live-event-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .live-event-type {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .live-event-time {
+            color: var(--bw-text-muted);
+            font-size: 0.75rem;
+        }
+
+        .live-event-message {
+            color: var(--bw-text-secondary);
+        }
+
+        /* Threat Table */
+        .threat-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .threat-table th {
+            text-align: left;
+            padding: 12px 16px;
+            color: var(--bw-text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .threat-table td {
+            padding: 16px;
+            background: var(--bw-bg-secondary);
+            border: none;
+        }
+
+        .threat-table tr td:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .threat-table tr td:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .severity-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .severity-5 { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
+        .severity-4 { background: rgba(255, 255, 255, 0.12); color: #e8e8e8; }
+        .severity-3 { background: rgba(255, 255, 255, 0.1); color: #d0d0d0; }
+        .severity-2 { background: rgba(255, 255, 255, 0.08); color: #b8b8b8; }
+        .severity-1 { background: rgba(255, 255, 255, 0.05); color: #a0a0a0; }
+
+        /* Buttons */
+        .btn-blackwolf {
+            background: linear-gradient(135deg, #ffffff, #d0d0d0);
+            border: none;
+            color: #000000;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-blackwolf:hover {
+            box-shadow: var(--bw-glow-primary);
+            transform: translateY(-2px);
+            color: #000000;
+        }
+
+        .btn-outline-blackwolf {
+            background: transparent;
+            border: 1px solid #808080;
+            color: #c0c0c0;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-outline-blackwolf:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .btn-danger-blackwolf {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #808080;
+            color: #c0c0c0;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .btn-danger-blackwolf:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        /* IP Code */
+        .ip-code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bw-bg-primary);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        /* Override Bootstrap badges for B&W theme */
+        .badge.bg-success {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .badge.bg-warning {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #b0b0b0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .badge.bg-dark {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: #909090 !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .badge.bg-danger {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: #d0d0d0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 80px;
+            }
+            .sidebar-logo h1 span,
+            .sidebar-logo small,
+            .nav-link span,
+            .user-details {
+                display: none;
+            }
+            .sidebar-logo h1 {
+                justify-content: center;
+            }
+            .nav-link {
+                justify-content: center;
+                padding: 12px;
+            }
+            .nav-link i {
+                margin: 0;
+            }
+            .main-content {
+                margin-left: 80px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>
+                <span class="wolf-icon">🐺</span>
+                <span>BlackWolf</span>
+            </h1>
+            <small>Enterprise Security Platform</small>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/threats" class="nav-link {% if request.path == '/threats' %}active{% endif %}">
+                        <i class="bi bi-shield-exclamation"></i>
+                        <span>Amenazas</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/sensors" class="nav-link {% if request.path == '/sensors' %}active{% endif %}">
+                        <i class="bi bi-cpu"></i>
+                        <span>Sensores</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/reports" class="nav-link {% if request.path == '/reports' %}active{% endif %}">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/settings" class="nav-link {% if request.path == '/settings' %}active{% endif %}">
+                        <i class="bi bi-gear"></i>
+                        <span>Configuración</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">A</div>
+                <div class="user-details">
+                    <div class="user-name">Alejandro</div>
+                    <div class="user-role">CTO - Admin</div>
+                </div>
+                <a href="/logout" class="text-muted"><i class="bi bi-box-arrow-right"></i></a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+
